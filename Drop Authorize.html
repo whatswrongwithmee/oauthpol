@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Authorize Polydrop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --blue:#2563eb;
+    --blue-2:#1d4ed8;
+    --blue-bright:#2f6bff;
+    --ink:#0d1424;
+    --ink-2:#1e293b;
+    --muted:#64748b;
+    --muted-2:#94a3b8;
+    --green:#16a34a;
+    --green-bg:#ecfdf3;
+    --red:#ef4444;
+    --line:#eef1f7;
+    --card:#ffffff;
+    --radius:18px;
+    --shadow:0 12px 34px rgba(16,24,64,.06);
+    --shadow-sm:0 6px 18px rgba(16,24,64,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 78% -8%, #eef1ff 0%, rgba(238,241,255,0) 60%),
+      radial-gradient(900px 500px at 12% 6%, #f1f5ff 0%, rgba(241,245,255,0) 55%),
+      linear-gradient(180deg,#f7f9ff 0%,#ffffff 40%);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.45;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:40px 20px;
+  }
+  a{text-decoration:none;color:inherit}
+  svg{display:block}
+
+  /* top brand strip */
+  .topbar{display:flex;align-items:center;gap:10px;margin-bottom:26px}
+  .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(150deg,#3b82f6,#1d4ed8);display:grid;place-items:center;box-shadow:0 8px 18px rgba(37,99,235,.35)}
+  .wordmark{font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+
+  .auth{
+    width:100%;max-width:460px;background:var(--card);
+    border:1px solid var(--line);border-radius:24px;
+    box-shadow:0 36px 80px rgba(8,12,23,.13);overflow:hidden;
+    animation:cardIn .4s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  /* ---- header: who is asking ---- */
+  .auth-hd{padding:28px 30px 22px;text-align:center;border-bottom:1px solid var(--line)}
+  .conn{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:18px}
+  .conn .ava{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:var(--shadow-sm)}
+  .conn .ava.app{background:linear-gradient(150deg,#3b82f6,#1d4ed8);box-shadow:0 10px 22px rgba(37,99,235,.34)}
+  .conn .ava.svc{background:#0d1421;color:#fff;font-weight:800;font-size:24px}
+  .conn .link{display:flex;align-items:center;gap:5px;padding:0 14px;color:var(--muted-2)}
+  .conn .link .ld{width:5px;height:5px;border-radius:50%;background:#cbd5e8;animation:flow 1.4s ease-in-out infinite}
+  .conn .link .ld:nth-child(2){animation-delay:.18s}
+  .conn .link .ld:nth-child(3){animation-delay:.36s}
+  @keyframes flow{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+  .auth-hd h1{font-size:21px;font-weight:800;letter-spacing:-.01em;line-height:1.3}
+  .auth-hd h1 b{color:var(--blue)}
+  .auth-hd p{font-size:13.5px;color:var(--muted);margin-top:7px;font-weight:500}
+
+  /* ---- tabs ---- */
+  .tabs{display:flex;gap:6px;padding:16px 22px 0}
+  .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border:1px solid var(--line);background:#f7f9ff;border-radius:12px;font-family:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;transition:all .16s ease}
+  .tab svg{color:var(--muted-2);transition:color .16s ease}
+  .tab:hover{border-color:#cdd7ea;color:var(--ink-2)}
+  .tab.on{background:#fff;border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+  .tab.on svg{color:var(--blue)}
+
+  .panes{padding:18px 30px 6px}
+  .pane{display:none}
+  .pane.on{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  /* ---- QR pane ---- */
+  .qr-wrap{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0 4px}
+  .qr-box{position:relative;width:188px;height:188px;border-radius:18px;border:1px solid var(--line);background:#fff;padding:14px;box-shadow:var(--shadow-sm)}
+  #qrCanvas{width:100%;height:100%;display:block;border-radius:8px}
+  .qr-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:11px;background:#0d1421;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;box-shadow:0 0 0 5px #fff}
+  .qr-cap{font-size:14px;font-weight:700;color:var(--ink-2);margin-top:16px}
+  .qr-sub{font-size:12.5px;color:var(--muted);margin-top:5px;max-width:280px;line-height:1.5}
+  .qr-poll{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:12.5px;font-weight:700;color:var(--blue);background:#eef4ff;padding:7px 14px;border-radius:999px}
+  .qr-poll .sp{width:13px;height:13px;border-radius:50%;border:2px solid #c3d6ff;border-top-color:var(--blue);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---- email pane ---- */
+  .field label{display:block;font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:8px}
+  .field input{width:100%;border:1px solid var(--line);border-radius:12px;padding:14px 14px;font-family:inherit;font-size:14.5px;font-weight:600;color:var(--ink);background:#f7f9ff;transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}
+  .field input::placeholder{color:var(--muted-2);font-weight:500}
+  .field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.13);background:#fff}
+  .field input.err{border-color:var(--red);box-shadow:0 0 0 3px rgba(239,68,68,.12)}
+  .field .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+  .field .hint.err{color:var(--red);font-weight:600}
+  .magic{display:flex;align-items:flex-start;gap:10px;background:#f7f9ff;border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-top:14px}
+  .magic svg{color:var(--blue);flex-shrink:0;margin-top:1px}
+  .magic p{font-size:12px;color:var(--muted);line-height:1.5}
+
+  /* ---- scopes (what is shared) ---- */
+  .scopes{padding:6px 30px 4px}
+  .scopes-hd{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-2);margin:14px 0 4px}
+  .scope{display:flex;gap:13px;align-items:flex-start;padding:13px 2px;border-bottom:1px solid var(--line)}
+  .scope:last-child{border-bottom:none}
+  .scope-ic{width:34px;height:34px;border-radius:10px;background:#eef4ff;display:grid;place-items:center;color:var(--blue);flex-shrink:0}
+  .scope h4{font-size:13.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:7px}
+  .scope h4 .ro{font-size:10px;font-weight:800;letter-spacing:.03em;color:var(--green);background:var(--green-bg);padding:2px 7px;border-radius:999px}
+  .scope p{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.45}
+
+  /* ---- safety note ---- */
+  .safe{display:flex;gap:11px;margin:14px 30px 0;background:#f0f7f2;border:1px solid #cfe8d8;border-radius:13px;padding:13px 14px}
+  .safe svg{color:var(--green);flex-shrink:0;margin-top:1px}
+  .safe p{font-size:12px;color:#3f6b50;line-height:1.5}
+  .safe p b{color:#235e3a}
+
+  /* ---- footer actions ---- */
+  .acts{display:flex;gap:12px;padding:20px 30px 8px}
+  .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-family:inherit;border:none;cursor:pointer;border-radius:13px;font-size:15px;padding:14px;transition:transform .16s ease,box-shadow .2s ease,filter .16s ease,border-color .16s ease}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid #e2e8f3}
+  .btn-ghost:hover{border-color:#cdd7ea;background:#f7f9ff}
+  .btn-blue{background:linear-gradient(180deg,#3b78ff,#2453e8);color:#fff;box-shadow:0 1px 1px rgba(20,40,110,.12),0 6px 16px -4px rgba(37,99,235,.34)}
+  .btn-blue:hover{filter:brightness(1.04);transform:translateY(-1px)}
+  .btn-blue:active{transform:translateY(0)}
+  .btn-blue[disabled]{opacity:.5;cursor:not-allowed;filter:grayscale(.2)}
+  .btn-blue[disabled]:hover{transform:none;filter:grayscale(.2)}
+
+  .auth-ft{padding:6px 30px 24px;text-align:center}
+  .auth-ft p{font-size:11.5px;color:var(--muted-2);line-height:1.5}
+  .auth-ft a{color:var(--muted);font-weight:600}
+  .auth-ft a:hover{color:var(--blue)}
+
+  .below{margin-top:22px;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted-2);font-weight:600}
+  .below a{color:var(--muted);font-weight:700}
+  .below a:hover{color:var(--blue)}
+  .below .sep{color:#cbd5e8}
+
+  /* ---- success state ---- */
+  .auth.is-done .tabs,.auth.is-done .panes,.auth.is-done .scopes,.auth.is-done .safe,.auth.is-done .acts,.auth.is-done .auth-ft{display:none}
+  .done{display:none;flex-direction:column;align-items:center;text-align:center;padding:30px 34px 38px}
+  .auth.is-done .done{display:flex}
+  .auth.is-done .auth-hd{border-bottom:none}
+  .done-mark{width:74px;height:74px;border-radius:50%;background:var(--green-bg);display:grid;place-items:center;color:var(--green);margin-bottom:18px;animation:pop .4s cubic-bezier(.22,1.4,.5,1)}
+  @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+  .done h3{font-size:20px;font-weight:800}
+  .done p{font-size:13.5px;color:var(--muted);margin-top:7px;max-width:300px}
+
+  @media(max-width:520px){
+    .auth-hd,.panes,.scopes,.acts,.auth-ft{padding-left:20px;padding-right:20px}
+    .safe{margin-left:20px;margin-right:20px}
+  }
+</style>
+</head>
+<body>
+
+<div class="auth" id="auth">
+
+  <!-- HEADER: who wants what -->
+  <div class="auth-hd">
+    <h1>Polymarket wants to access
+your account</h1>
+    <p>Sign in to securely connect your account</p>
+  </div>
+
+  <!-- TABS: QR / email -->
+  <div class="tabs">
+    <button class="tab on" data-tab="qr">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h.01M17 21h4v-4"/></svg>
+      QR code
+    </button>
+    <button class="tab" data-tab="email">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      Email
+    </button>
+  </div>
+
+  <div class="panes">
+    <!-- QR -->
+    <div class="pane on" data-pane="qr">
+      <div class="qr-wrap">
+        <div class="qr-box">
+          <canvas id="qrCanvas" width="320" height="320"></canvas>
+          <div class="qr-badge">P</div>
+        </div>
+        <div class="qr-cap">Scan with the Polymarket app</div>
+        <div class="qr-sub">Open Polymarket on your phone, tap the scan icon, and point it at this code to approve access.</div>
+        <div class="qr-poll"><span class="sp"></span>Waiting for confirmation…</div>
+      </div>
+    </div>
+
+    <!-- EMAIL -->
+    <div class="pane" data-pane="email">
+      <div class="field">
+        <label for="emailInput">Email used on Polymarket</label>
+        <input id="emailInput" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com" />
+        <div class="hint" id="emailHint">We’ll send a one-time sign-in link to confirm it’s you.</div>
+      </div>
+      <div class="magic">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+        <p>No password needed. </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCOPES -->
+  <div class="scopes">
+    <div class="scopes-hd">This will share with Polydrop</div>
+    <div class="scope">
+      <div class="scope-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 10h20"/><circle cx="17" cy="14" r="1.3" fill="currentColor"/></svg></div>
+      <div>
+        <h4>Wallet address <span class="ro">Read-only</span></h4>
+        <p>Your public Polymarket profile address, used to verify eligibility.</p>
+      </div>
+    </div>
+    <div class="scope">
+      <div class="scope-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M16 4h5v5"/></svg></div>
+      <div>
+        <h4>Trading history &amp; positions <span class="ro">Read-only</span></h4>
+        <p>Past trades, volume and open positions, used to verify your account activity.</p>
+      </div>
+    </div>
+    <div class="scope">
+      <div class="scope-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+      <div>
+        <h4>Email address</h4>
+        <p>To send you sign-in confirmations and important account notices. No spam.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAFETY -->
+  <div class="safe">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+    <p><b>Polydrop can’t move funds or place trades.</b> Access is read-only. You can revoke it any time from your Polymarket settings.</p>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="acts">
+    <button class="btn btn-ghost" id="cancelBtn">Cancel</button>
+    <button class="btn btn-blue" id="allowBtn">Allow access</button>
+  </div>
+
+  <div class="auth-ft">
+    <p>By continuing you agree to Polymarket Privacy Policy and Polymarket’s Terms. Polydrop is an independent app and is not operated by, or affiliated with, Polymarket.</p>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="done">
+    <div class="done-mark"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></div>
+    <h3>Access granted</h3>
+    <p>Polydrop is now connected to your Polymarket account. Redirecting…</p>
+  </div>
+
+</div>
+
+<div class="below">
+  <span>Secure authorization</span>
+</div>
+
+<script>
+/* ---- QR placeholder render (deterministic module grid w/ finder patterns) ---- */
+(function(){
+  var c=document.getElementById('qrCanvas');
+  if(!c) return;
+  var ctx=c.getContext('2d');
+  var N=29, S=c.width/N;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  // deterministic pseudo-random
+  var seed=20260622;
+  function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+  ctx.fillStyle='#0d1421';
+  function inFinder(x,y){
+    var z=7;
+    return (x<z&&y<z)||(x>=N-z&&y<z)||(x<z&&y>=N-z);
+  }
+  for(var y=0;y<N;y++){
+    for(var x=0;x<N;x++){
+      if(inFinder(x,y)) continue;
+      if(rnd()>0.52) ctx.fillRect(x*S,y*S,S,S);
+    }
+  }
+  function finder(fx,fy){
+    ctx.fillStyle='#0d1421';
+    ctx.fillRect(fx*S,fy*S,7*S,7*S);
+    ctx.fillStyle='#fff';
+    ctx.fillRect((fx+1)*S,(fy+1)*S,5*S,5*S);
+    ctx.fillStyle='#0d1421';
+    ctx.fillRect((fx+2)*S,(fy+2)*S,3*S,3*S);
+  }
+  finder(0,0);finder(N-7,0);finder(0,N-7);
+  // clear center for badge
+  ctx.fillStyle='#fff';
+  var b=7;
+  ctx.fillRect(((N-b)/2)*S,((N-b)/2)*S,b*S,b*S);
+})();
+
+/* ---- tabs ---- */
+(function(){
+  var tabs=document.querySelectorAll('.tab');
+  var panes=document.querySelectorAll('.pane');
+  tabs.forEach(function(t){
+    t.addEventListener('click',function(){
+      tabs.forEach(function(x){x.classList.remove('on');});
+      panes.forEach(function(x){x.classList.remove('on');});
+      t.classList.add('on');
+      var p=document.querySelector('.pane[data-pane="'+t.dataset.tab+'"]');
+      if(p) p.classList.add('on');
+      if(t.dataset.tab==='email'){ setTimeout(function(){ var e=document.getElementById('emailInput'); if(e) e.focus(); },60); }
+    });
+  });
+})();
+
+/* ---- allow / cancel ---- */
+(function(){
+  var auth=document.getElementById('auth');
+  var allow=document.getElementById('allowBtn');
+  var cancel=document.getElementById('cancelBtn');
+  var emailInput=document.getElementById('emailInput');
+  var emailHint=document.getElementById('emailHint');
+
+  function activeTab(){ var t=document.querySelector('.tab.on'); return t?t.dataset.tab:'qr'; }
+  function validEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+
+  function grant(){
+    auth.classList.add('is-done');
+  }
+
+  allow.addEventListener('click',function(){
+    if(activeTab()==='email'){
+      var v=(emailInput.value||'').trim();
+      if(!validEmail(v)){
+        emailInput.classList.add('err');
+        emailHint.classList.add('err');
+        emailHint.textContent='Enter a valid email address.';
+        emailInput.focus();
+        return;
+      }
+    }
+    grant();
+  });
+  if(emailInput){
+    emailInput.addEventListener('input',function(){
+      emailInput.classList.remove('err');
+      emailHint.classList.remove('err');
+      emailHint.textContent='We’ll send a one-time sign-in link to confirm it’s you.';
+    });
+    emailInput.addEventListener('keydown',function(e){ if(e.key==='Enter') allow.click(); });
+  }
+  cancel.addEventListener('click',function(){ history.length>1 ? history.back() : window.location.reload(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') cancel.click(); });
+})();
+</script>
+
+</body>
+</html>
